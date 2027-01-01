@@ -91,6 +91,13 @@ finishes, so a slow step looks busy rather than ignored. If it fails, the bar
 says so itself — a toast and a red outline on the button — rather than only
 writing to the console.
 
+A bar reopens where you last left it. A new bar starts against the right edge of
+the primary screen. The remembered position is checked against the screens that
+exist at the time, so a bar left on a second monitor still opens somewhere
+reachable when you next start Fiji on a laptop; a bar taller than the screen is
+pushed up until all of it fits. Positions are per machine — they live in the
+Fiji preferences, not in `bar.json`, so a bar folder stays portable.
+
 The theme is remembered between sessions and applies to every open bar. Because
 a button stores one base color and every state derives from it, the same bar
 reads correctly in both:

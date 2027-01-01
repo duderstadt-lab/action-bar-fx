@@ -41,6 +41,8 @@ import de.tum.nat.sdmm.actionbarfx.model.Palette;
 import de.tum.nat.sdmm.actionbarfx.model.PaletteRegistry;
 import de.tum.nat.sdmm.actionbarfx.run.ActionRunner;
 import de.tum.nat.sdmm.actionbarfx.ui.builder.BarBuilderDialog;
+import javafx.animation.PauseTransition;
+import javafx.beans.value.ChangeListener;
 import javafx.scene.Scene;
 import javafx.scene.control.CheckMenuItem;
 import javafx.scene.control.ContextMenu;
@@ -51,6 +53,7 @@ import javafx.scene.control.SeparatorMenuItem;
 import javafx.scene.control.ToggleGroup;
 import javafx.scene.input.MouseEvent;
 import javafx.stage.Stage;
+import javafx.util.Duration;
 
 /**
  * A bar window. Must be constructed on the JavaFX thread; see
@@ -61,6 +64,8 @@ public class ActionBarWindow {
 	private final Context context;
 	private final File barDir;
 	private final BarConfig config;
+
+	private final PrefService prefService;
 
 	private final Stage stage;
 	private final ActionBarPane pane;
@@ -77,7 +82,7 @@ public class ActionBarWindow {
 		this.barDir = barDir;
 		this.config = config;
 
-		final PrefService prefService = context.getService(PrefService.class);
+		prefService = context.getService(PrefService.class);
 		if (prefService != null) ThemeManager.setPrefService(prefService);
 
 		pane = new ActionBarPane(barDir, config, new ActionRunner(context));
@@ -113,7 +118,24 @@ public class ActionBarWindow {
 			if (!focused && contextMenu != null && !contextMenu.isFocused()) //
 				hideContextMenu();
 		});
+		// Open where this bar was last left, on a screen that still exists.
+		WindowPlacement.restore(stage, barDir, prefService);
+
+		// Saving on close alone would lose the position whenever Fiji is killed
+		// rather than quit, so a move is also written a second after it settles.
+		final PauseTransition savePosition = new PauseTransition(Duration.seconds(
+			1));
+		savePosition.setOnFinished(e -> WindowPlacement.remember(stage, barDir,
+			prefService));
+		final ChangeListener<Number> moved = (obs, was, now) -> {
+			if (stage.isShowing()) savePosition.playFromStart();
+		};
+		stage.xProperty().addListener(moved);
+		stage.yProperty().addListener(moved);
+
 		stage.setOnHidden(e -> {
+			savePosition.stop();
+			WindowPlacement.remember(stage, barDir, prefService);
 			hideContextMenu();
 			ThemeManager.forget(scene);
 			if (onClosed != null) onClosed.run();
@@ -138,6 +160,9 @@ public class ActionBarWindow {
 
 	public void show() {
 		stage.show();
+		// The bar's height only exists once the window is up, so the remembered
+		// position is checked against the screens again now it can be measured.
+		WindowPlacement.ensureVisible(stage);
 		stage.toFront();
 	}
 
