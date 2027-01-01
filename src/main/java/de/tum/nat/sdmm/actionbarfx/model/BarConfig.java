@@ -2,7 +2,7 @@
  * #%L
  * JavaFX action bars for Fiji. Vertical bars of colored buttons that launch ImageJ commands and scripts.
  * %%
- * Copyright (C) 2026 Karl Duderstadt
+ * Copyright (C) 2026 - 2027 Karl Duderstadt
  * %%
  * Redistribution and use in source and binary forms, with or without
  * modification, are permitted provided that the following conditions are met:
